@@ -12,6 +12,13 @@ def criar_tabela(conexao: sqlite3.Connection) -> None:
             ausencias INTEGER NOT NULL DEFAULT 0
         )
         """)
+    conexao.execute("""
+        CREATE TABLE IF NOT EXISTS acessos (
+            id_os INTEGER PRIMARY KEY,
+            codigo TEXT NOT NULL,
+            token TEXT NOT NULL UNIQUE
+    )   
+    """)
 
 def salvar_os(conexao: sqlite3.Connection, cartoes: list[dict]) -> None:
     if not cartoes:
