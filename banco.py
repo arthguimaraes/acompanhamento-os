@@ -8,12 +8,16 @@ def criar_tabela(conexao: sqlite3.Connection) -> None:
             equipamento TEXT,
             data_prazo_entrega TEXT,
             data_termino TEXT,
-            obs TEXT
+            obs TEXT,
+            ausencias INTEGER NOT NULL DEFAULT 0
         )
         """)
 
 def salvar_os(conexao: sqlite3.Connection, cartoes: list[dict]) -> None:
+    if not cartoes:
+        return
     with conexao:
+        conexao.execute("UPDATE os SET ausencias = ausencias + 1")
         conexao.executemany("""
             INSERT INTO os (id_os, status_desc, equipamento, data_prazo_entrega, data_termino, obs)
             VALUES (:id_os, :status_desc, :equipamento, :data_prazo_entrega, :data_termino, :obs)
@@ -22,5 +26,7 @@ def salvar_os(conexao: sqlite3.Connection, cartoes: list[dict]) -> None:
                 equipamento = excluded.equipamento, 
                 data_prazo_entrega = excluded.data_prazo_entrega, 
                 data_termino = excluded.data_termino, 
-                obs = excluded.obs 
+                obs = excluded.obs,
+                ausencias = 0
         """, cartoes)
+

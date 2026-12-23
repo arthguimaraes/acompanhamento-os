@@ -15,7 +15,7 @@ Responda sempre em português do Brasil.
 3. Peça uma tarefa curta, de 5 a 15 linhas, dizendo o arquivo, o nome da função, o que entra e o que sai.
 4. **Pare e espere ele escrever.**
 5. Leia o código dele, rode e comente: o que está certo, o que falta e por quê.
-6. Antes de seguir, faça uma pergunta rápida: "o que acontece se...?" ou "o que essa linha faz?".
+6. Passe direto para a próxima tarefa de código, sem pergunta de teoria.
 
 ### Se ele travar, suba um degrau por vez
 
@@ -32,9 +32,11 @@ Se ele disser "me mostra", pode ir direto ao degrau 4 ou 5.
 - Não crie nem edite arquivos `.py` sem ele pedir. Pode criar sozinho: `requirements.txt`, `.gitignore`, HTML/CSS e dados fictícios de teste.
 - Um conceito novo por vez.
 - Quando der erro, ensine a ler a mensagem antes de corrigir.
-- No início de cada sessão, faça 2 perguntas sobre o que foi visto antes, misturando assuntos.
+- Não faça perguntas de revisão ou de teoria (pedido do Arthur em 23/12/2026: ele quer mais código). Revise os conceitos dentro das próprias tarefas.
 - Diga claramente quando algo estiver errado ou inseguro. Não elogie por elogiar.
 - Comandos para o computador: PowerShell pronto para colar, enxuto, explicando cada palavra-chave nova.
+- Se precisar de uma decisão dele, ponha a pergunta em destaque, no fim da mensagem, sob o título `## ❓ Pergunta`. Nunca no meio do texto.
+- Mensagens de commit sempre em inglês.
 - Ao terminar uma tarefa, atualize a seção **Progresso**.
 
 ## Como funciona
@@ -118,6 +120,7 @@ acompanhamento-os/
   CLAUDE.md
   leitor.py        lê o quadro e devolve as OS
   banco.py         salva e consulta no SQLite
+  atualizador.py   lê e salva a cada 5 minutos
   status.py        traduz o status para o cliente
   app.py           páginas do cliente e tela interna
   templates/
@@ -129,13 +132,13 @@ Crie cada arquivo só quando a etapa precisar dele.
 ## Etapas
 
 ### 1. Leitor
-- [ ] Criar o ambiente virtual e um `quadro_ficticio.html` com 3 OS inventadas
-- [ ] Ler o HTML fictício e extrair o JSON de cada cartão
-- [ ] Manter só os campos permitidos
-- [ ] Tratar as datas e o `0000-00-00`
-- [ ] Baixar a página real, com tempo limite e tratamento de erro
-- [ ] Salvar no SQLite sem duplicar a OS
-- [ ] Detectar OS que sumiu
+- [x] Criar o ambiente virtual e um `quadro_ficticio.html` com 3 OS inventadas
+- [x] Ler o HTML fictício e extrair o JSON de cada cartão
+- [x] Manter só os campos permitidos
+- [x] Tratar as datas e o `0000-00-00`
+- [x] Baixar a página real, com tempo limite e tratamento de erro
+- [x] Salvar no SQLite sem duplicar a OS
+- [x] Detectar OS que sumiu
 - [ ] Repetir a cada 5 minutos
 
 **Pronto quando:** o banco bate com o quadro e não contém nenhum campo proibido.
@@ -170,7 +173,14 @@ QR Code e etiqueta impressa (opcional no futuro: é só transformar o link diret
 
 ## Progresso
 
-- Etapa atual: 1
-- Última tarefa concluída: nenhuma
-- Conceitos já vistos: nenhum
-- Rever na próxima sessão: nada ainda
+- Etapa atual: 1 (leitor)
+- Última tarefa concluída: detectar OS que sumiu, com a coluna `ausencias` da tabela `os`. A cada leitura boa, `salvar_os` soma 1 em todas e zera quem está no quadro; lista vazia ou `None` não muda nada. **OS sumida = `ausencias >= 2`.** Testada com dados fictícios e com o quadro real (46 OS, 0 ausências).
+- Antes disso: `criar_tabela(conexao)` e `salvar_os(conexao, cartoes)` em `banco.py`. Tabela `os` com os 6 campos permitidos, `id_os` como chave primária. Testada: salvar 2 vezes atualiza sem duplicar; `dados.db` com as 46 OS reais. Manter `ON CONFLICT ... DO UPDATE`, nunca `INSERT OR REPLACE`: ele apaga a linha e levaria junto os códigos de acesso e a liberação da constatação.
+- Antes disso: `baixar_pagina(url: str) -> str | None` e `ler_quadro(url: str) -> list[dict] | None` em `leitor.py`. `None` significa leitura falhou (erro de rede ou nenhum cartão). Quadro real em 23/12/2026: 46 OS, `id_os` inteiro e sem repetição, só os 4 status conhecidos, 17 sem nenhuma data de prazo (a página precisa tratar isso).
+- Antes disso: `DATAS_VAZIAS` e `escolher_prazo(cartao: dict) -> str | None` em `leitor.py`, testada com as 3 OS fictícias e com `{}`.
+- Antes disso: `CAMPOS_PERMITIDOS` e `filtrar_campos(cartao: dict) -> dict` em `leitor.py`, já usada por `ler_cartoes`. Testada com o HTML fictício: 3 OS diferentes, só com os 6 campos permitidos. Feita com passo a passo em comentários (degrau 3).
+- Antes disso: `ler_cartoes(html: str) -> list[dict]` (degrau 4, com lacunas); ambiente virtual `.venv` + `requirements.txt` + repositório Git privado no GitHub (branch `main`, push feito). `tests/quadro_ficticio.html` criado (3 OS: 90001 normal, 90002 sem `data_prazo_entrega` e com "senha" na `obs`, 90003 status desconhecido; todas com `observacao_status` e `cliente` para testar vazamento).
+- Tarefa em andamento: repetir a cada 5 minutos. (1) Em `ler_quadro`, cartão com JSON quebrado ou sem `data-os` faz a leitura inteira falhar (`None`); não pular só o cartão, senão a OS dele ganharia ausência. (2) `atualizador.py` com `atualizar(conexao)` e o laço `while True` + `time.sleep`.
+- Pendente: o `dados.db` ainda tem a tabela antiga, sem `ausencias`. Arthur precisa apagar e gerar de novo (só pode enquanto não houver códigos salvos nele).
+- Conceitos já vistos: ambiente virtual (`python -m venv`, `Activate.ps1`), `pip install` e `pip freeze > requirements.txt`, `.gitignore` antes do primeiro commit, `git init/status/add/commit`, `git remote add origin`, `git branch -M main`, `git push -u`, como ler os erros `src refspec ... does not match any` (branch local com outro nome ou sem commit) e `'origin' does not appear to be a git repository` (remoto não cadastrado). Praticados com lacunas: `select`, atributo como texto, `json.loads`, `append`, `return` de lista. Praticados com mais autonomia: montar um dicionário com `for` + `if ... in`, uma função chamar outra, `return` dentro ou fora do `for` (acertou que daria 1). Explicados após erro dele: variável global x local, `def` só define e não executa, `KeyError` (confundiu com `IndentationError`).
+- Lembrete: manter o repositório do GitHub **privado** até a etapa 4 (este arquivo cita o IP interno da loja).
