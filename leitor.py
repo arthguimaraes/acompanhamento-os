@@ -11,7 +11,7 @@ def baixar_pagina(url: str) -> str | None:
         resposta.raise_for_status()
         return resposta.text
     except requests.RequestException as erro:
-        print("Falhar ao baixar", erro)
+        print("Falha ao baixar", erro)
         return None
 
 def ler_quadro(url: str) -> list[dict] | None:
