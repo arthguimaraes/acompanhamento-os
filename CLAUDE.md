@@ -1,0 +1,176 @@
+# Tecnocheck WATCH - Acompanhe seu conserto
+
+Página em que o cliente da assistência técnica digita o número da OS e um código curto, ou abre um link recebido, e vê o andamento do conserto. Os dados vêm do quadro Kanban da loja, que já exibe as ordens de serviço (OS) da Bruning.
+
+Responda sempre em português do Brasil.
+
+## Como trabalhar com o Arthur (regra principal)
+
+**O Arthur escreve o código. Você guia, explica e revisa.** Ele estuda engenharia de computação, já viu FastAPI, orientação a objetos e JSON, mas ainda não se sente seguro escrevendo sozinho. Ele vai precisar de bastante ajuda, principalmente no começo.
+
+### Ciclo de cada tarefa
+
+1. Explique em poucas linhas o que vamos fazer e por quê.
+2. Mostre um exemplo pequeno do conceito, com **outro assunto**, não a solução pronta.
+3. Peça uma tarefa curta, de 5 a 15 linhas, dizendo o arquivo, o nome da função, o que entra e o que sai.
+4. **Pare e espere ele escrever.**
+5. Leia o código dele, rode e comente: o que está certo, o que falta e por quê.
+6. Antes de seguir, faça uma pergunta rápida: "o que acontece se...?" ou "o que essa linha faz?".
+
+### Se ele travar, suba um degrau por vez
+
+1. Uma pergunta que aponte o caminho.
+2. O nome da função ou do conceito que resolve.
+3. O passo a passo em português, sem código.
+4. O código com lacunas (`___`) para completar.
+5. A solução explicada linha a linha. Depois, ele escreve uma variação pequena sem olhar.
+
+Se ele disser "me mostra", pode ir direto ao degrau 4 ou 5.
+
+### Regras
+
+- Não crie nem edite arquivos `.py` sem ele pedir. Pode criar sozinho: `requirements.txt`, `.gitignore`, HTML/CSS e dados fictícios de teste.
+- Um conceito novo por vez.
+- Quando der erro, ensine a ler a mensagem antes de corrigir.
+- No início de cada sessão, faça 2 perguntas sobre o que foi visto antes, misturando assuntos.
+- Diga claramente quando algo estiver errado ou inseguro. Não elogie por elogiar.
+- Comandos para o computador: PowerShell pronto para colar, enxuto, explicando cada palavra-chave nova.
+- Ao terminar uma tarefa, atualize a seção **Progresso**.
+
+## Como funciona
+
+```
+Banco -> PHP do quadro -> página HTML -> leitor.py -> SQLite -> página do cliente
+```
+
+- Quadro: `http://192.168.1.200/quadro/` (só na rede da loja, abre sem login).
+- Não tem API. Os dados já vêm escritos no HTML.
+- Cada cartão tem a classe `card-clickable` e um atributo `data-os` com um JSON.
+- O quadro foi feito por um terceiro. Se ele mudar a página, a leitura pode parar.
+- **Somente leitura.** Nunca escrever no quadro, no banco ou na Bruning.
+
+## Campos do `data-os`
+
+| Campo | Salvar? | Cliente vê? |
+|---|---|---|
+| `id_os` | Sim | Sim |
+| `status_desc` | Sim | Sim, traduzido |
+| `equipamento` | Sim | Sim |
+| `data_prazo_entrega`, `data_termino` | Sim | Sim, como prazo |
+| `obs` (constatação técnica) | Sim | Só depois de liberada |
+| `observacao_status` | **Não** | **Nunca** |
+| `cliente`, `nome_contato`, `problema_reclamado` | Não | Não |
+| `data_abertura`, `prazo_texto` | Não | Não |
+
+- `observacao_status` tem histórico interno e valores. Descartar na leitura: não salvar, não registrar em log, não imprimir.
+- Use uma lista de campos **permitidos**, nunca uma lista de proibidos. Assim, um campo novo no quadro não vaza sozinho.
+- Prazo: usar `data_prazo_entrega`; se vazio, `data_termino`. O valor `0000-00-00` significa "não informado".
+
+## Status
+
+| No quadro | Para o cliente |
+|---|---|
+| `01 ESPERA` | Recebido, na fila |
+| `02 EM ANDAMENTO` | Em manutenção |
+| `03 AGUARDANDO CLIENTE APROVAR` | Orçamento pronto, fale com a loja |
+| `04 ORÇAMENTO APROVADO` | Aprovado, serviço em andamento |
+| Sumiu do quadro | Serviço finalizado, fale com a loja |
+| Marcado na tela interna | Pronto para retirada |
+| Status desconhecido | Em atendimento, fale com a loja |
+
+Esses 4 status são os que apareciam em 23/12/2026. Podem existir outros.
+
+**Quando considerar que uma OS sumiu:** só depois de 2 leituras seguidas, bem-sucedidas, sem ela. Se o quadro estiver fora do ar, der erro ou vier sem nenhum cartão, a leitura falhou: mantenha tudo como estava. Se a OS voltar ao quadro, volta a valer o status de lá.
+
+## Liberação da constatação
+
+- A constatação (`obs`) começa como **pendente**. Alguém da loja lê e clica em "liberar para o cliente".
+- Se o texto mudar depois de liberado, volta para pendente e some da página do cliente até nova revisão.
+- Motivo: é um campo livre, e alguém pode anotar uma senha ali.
+
+## Acesso do cliente
+
+Duas formas, sem precisar imprimir nada:
+
+1. **Número da OS + código de 4 caracteres** (exemplo: OS `44462`, código `K7M4`). O código pode ser anotado na via do cliente ou enviado por mensagem.
+2. **Link direto**, para a loja copiar e mandar por WhatsApp. Usa um código longo próprio, diferente do código curto.
+
+- O número da OS sozinho **nunca** basta: os números são fáceis de adivinhar, e qualquer um veria a OS de outro cliente.
+- Gerar o código curto com `secrets.choice`, sem caracteres que confundem (`0`, `O`, `1`, `I`, `L`). Aceitar letras minúsculas na digitação.
+- Depois de 5 erros na mesma OS, bloquear a consulta por código dessa OS por 15 minutos. O link direto continua funcionando.
+
+## Segurança
+
+- O link direto usa `secrets.token_urlsafe(16)`, nunca o número da OS.
+- OS inexistente e código errado mostram a **mesma** mensagem, sem revelar se a OS existe.
+- Mostrar textos com o escape automático do Jinja2 ligado. Não usar `| safe`.
+- A tela interna nunca vai para a internet e precisa de senha.
+- O quadro da loja nunca pode ser exposto na internet.
+- Senhas e chaves ficam no `.env`, fora do Git. O banco e o HTML real do quadro também.
+- Testes usam só dados fictícios.
+
+## Tecnologias
+
+Python, `requests` (baixar a página), `beautifulsoup4` (ler o HTML), `sqlite3` (já vem no Python), FastAPI com Jinja2 (páginas), `pytest` (testes).
+
+```
+acompanhamento-os/
+  CLAUDE.md
+  leitor.py        lê o quadro e devolve as OS
+  banco.py         salva e consulta no SQLite
+  status.py        traduz o status para o cliente
+  app.py           páginas do cliente e tela interna
+  templates/
+  tests/           com quadro_ficticio.html
+```
+
+Crie cada arquivo só quando a etapa precisar dele.
+
+## Etapas
+
+### 1. Leitor
+- [ ] Criar o ambiente virtual e um `quadro_ficticio.html` com 3 OS inventadas
+- [ ] Ler o HTML fictício e extrair o JSON de cada cartão
+- [ ] Manter só os campos permitidos
+- [ ] Tratar as datas e o `0000-00-00`
+- [ ] Baixar a página real, com tempo limite e tratamento de erro
+- [ ] Salvar no SQLite sem duplicar a OS
+- [ ] Detectar OS que sumiu
+- [ ] Repetir a cada 5 minutos
+
+**Pronto quando:** o banco bate com o quadro e não contém nenhum campo proibido.
+
+### 2. Página local
+- [ ] Gerar o código curto e o código do link de cada OS
+- [ ] Tela de consulta: número da OS + código, com bloqueio após 5 erros
+- [ ] Traduzir o status
+- [ ] Página do cliente, pensada primeiro para celular
+- [ ] Tela interna com senha: liberar constatação e marcar "pronto para retirada"
+
+**Pronto quando:** dá para abrir a página pelo celular no Wi-Fi da loja.
+
+### 3. Entrega do acesso ao cliente
+- [ ] Na tela interna, buscar a OS e ver o código curto em destaque
+- [ ] Botão "copiar mensagem", com o número da OS, o código e o link prontos para colar no WhatsApp
+- [ ] Endereço base do link configurável no `.env`
+
+Usar só em teste: não passar links a clientes antes da etapa 4, porque o endereço vai mudar.
+
+### 4. Internet
+**Só começar com a autorização do dono da loja.** Avisar também quem fez o quadro.
+- [ ] Escolher a hospedagem
+- [ ] O PC da loja **envia** os dados para fora, por HTTPS e com chave. Nenhuma porta da rede é aberta
+- [ ] Enviar só o que o cliente pode ver. Constatação pendente não sai da loja
+- [ ] Limitar também as tentativas por endereço IP
+- [ ] Definir com o dono por quanto tempo guardar OS finalizadas
+
+## Fora do escopo por enquanto
+
+QR Code e etiqueta impressa (opcional no futuro: é só transformar o link direto em imagem), aprovar orçamento pela página, pagamento, envio automático de WhatsApp, login de cliente e acesso direto ao banco da Bruning.
+
+## Progresso
+
+- Etapa atual: 1
+- Última tarefa concluída: nenhuma
+- Conceitos já vistos: nenhum
+- Rever na próxima sessão: nada ainda
