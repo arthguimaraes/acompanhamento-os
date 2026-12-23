@@ -120,7 +120,8 @@ acompanhamento-os/
   CLAUDE.md
   leitor.py        lê o quadro e devolve as OS
   banco.py         salva e consulta no SQLite
-  atualizador.py   lê e salva a cada 5 minutos
+  updater.py       lê e salva a cada 5 minutos
+  acessos.py       gera os códigos de cada OS
   status.py        traduz o status para o cliente
   app.py           páginas do cliente e tela interna
   templates/
@@ -139,7 +140,7 @@ Crie cada arquivo só quando a etapa precisar dele.
 - [x] Baixar a página real, com tempo limite e tratamento de erro
 - [x] Salvar no SQLite sem duplicar a OS
 - [x] Detectar OS que sumiu
-- [ ] Repetir a cada 5 minutos
+- [x] Repetir a cada 5 minutos
 
 **Pronto quando:** o banco bate com o quadro e não contém nenhum campo proibido.
 
@@ -173,14 +174,16 @@ QR Code e etiqueta impressa (opcional no futuro: é só transformar o link diret
 
 ## Progresso
 
-- Etapa atual: 1 (leitor)
-- Última tarefa concluída: detectar OS que sumiu, com a coluna `ausencias` da tabela `os`. A cada leitura boa, `salvar_os` soma 1 em todas e zera quem está no quadro; lista vazia ou `None` não muda nada. **OS sumida = `ausencias >= 2`.** Testada com dados fictícios e com o quadro real (46 OS, 0 ausências).
+- Etapa atual: 2 (página local). Etapa 1 concluída em 23/12/2026: o banco bateu com o quadro (39 OS iguais, 1 sumida detectada de verdade) e não tem campo proibido.
+- Última tarefa concluída: `updater.py`, com `atualizar(conexao)` e o laço. Falha de rede não muda o banco. Em `ler_quadro`, um cartão quebrado faz a leitura inteira falhar (não pular só ele, senão a OS ganharia ausência).
+- Antes disso: detectar OS que sumiu, com a coluna `ausencias` da tabela `os`. A cada leitura boa, `salvar_os` soma 1 em todas e zera quem está no quadro; lista vazia ou `None` não muda nada. **OS sumida = `ausencias >= 2`.** Testada com dados fictícios e com o quadro real (46 OS, 0 ausências).
 - Antes disso: `criar_tabela(conexao)` e `salvar_os(conexao, cartoes)` em `banco.py`. Tabela `os` com os 6 campos permitidos, `id_os` como chave primária. Testada: salvar 2 vezes atualiza sem duplicar; `dados.db` com as 46 OS reais. Manter `ON CONFLICT ... DO UPDATE`, nunca `INSERT OR REPLACE`: ele apaga a linha e levaria junto os códigos de acesso e a liberação da constatação.
 - Antes disso: `baixar_pagina(url: str) -> str | None` e `ler_quadro(url: str) -> list[dict] | None` em `leitor.py`. `None` significa leitura falhou (erro de rede ou nenhum cartão). Quadro real em 23/12/2026: 46 OS, `id_os` inteiro e sem repetição, só os 4 status conhecidos, 17 sem nenhuma data de prazo (a página precisa tratar isso).
 - Antes disso: `DATAS_VAZIAS` e `escolher_prazo(cartao: dict) -> str | None` em `leitor.py`, testada com as 3 OS fictícias e com `{}`.
 - Antes disso: `CAMPOS_PERMITIDOS` e `filtrar_campos(cartao: dict) -> dict` em `leitor.py`, já usada por `ler_cartoes`. Testada com o HTML fictício: 3 OS diferentes, só com os 6 campos permitidos. Feita com passo a passo em comentários (degrau 3).
 - Antes disso: `ler_cartoes(html: str) -> list[dict]` (degrau 4, com lacunas); ambiente virtual `.venv` + `requirements.txt` + repositório Git privado no GitHub (branch `main`, push feito). `tests/quadro_ficticio.html` criado (3 OS: 90001 normal, 90002 sem `data_prazo_entrega` e com "senha" na `obs`, 90003 status desconhecido; todas com `observacao_status` e `cliente` para testar vazamento).
-- Tarefa em andamento: repetir a cada 5 minutos. (1) Em `ler_quadro`, cartão com JSON quebrado ou sem `data-os` faz a leitura inteira falhar (`None`); não pular só o cartão, senão a OS dele ganharia ausência. (2) `atualizador.py` com `atualizar(conexao)` e o laço `while True` + `time.sleep`.
-- Pendente: o `dados.db` ainda tem a tabela antiga, sem `ausencias`. Arthur precisa apagar e gerar de novo (só pode enquanto não houver códigos salvos nele).
+- Tarefa em andamento: códigos de acesso. Tabela `acessos` (`id_os`, `codigo`, `token`) criada em `criar_tabela`; `gerar_codigo() -> str` e `criar_acessos(conexao)` em `acessos.py`; `atualizar` chama `criar_acessos` depois de `salvar_os`. Um código já criado nunca muda. Não imprimir códigos de OS reais.
+- **A partir dos códigos, nunca mais apagar o `dados.db`**: os clientes perderiam o acesso.
+- Pendente: trocar `INTERVALO` de 10 para 300 no `updater.py`.
 - Conceitos já vistos: ambiente virtual (`python -m venv`, `Activate.ps1`), `pip install` e `pip freeze > requirements.txt`, `.gitignore` antes do primeiro commit, `git init/status/add/commit`, `git remote add origin`, `git branch -M main`, `git push -u`, como ler os erros `src refspec ... does not match any` (branch local com outro nome ou sem commit) e `'origin' does not appear to be a git repository` (remoto não cadastrado). Praticados com lacunas: `select`, atributo como texto, `json.loads`, `append`, `return` de lista. Praticados com mais autonomia: montar um dicionário com `for` + `if ... in`, uma função chamar outra, `return` dentro ou fora do `for` (acertou que daria 1). Explicados após erro dele: variável global x local, `def` só define e não executa, `KeyError` (confundiu com `IndentationError`).
 - Lembrete: manter o repositório do GitHub **privado** até a etapa 4 (este arquivo cita o IP interno da loja).

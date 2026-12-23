@@ -11,14 +11,18 @@ def baixar_pagina(url: str) -> str | None:
         resposta.raise_for_status()
         return resposta.text
     except requests.RequestException as erro:
-        print("Falha ao baixar", erro)
+        print("Falha ao baixar: ", erro)
         return None
 
 def ler_quadro(url: str) -> list[dict] | None:
     html = baixar_pagina(url)
     if html is None:
         return None
-    cartoes = ler_cartoes(html)
+    try:
+        cartoes = ler_cartoes(html)
+    except(KeyError, json.JSONDecodeError) as erro:
+        print('Falha ao ler os cartões: ', erro)
+        return None
     if not cartoes:
         return None
     return cartoes
@@ -47,4 +51,6 @@ def escolher_prazo(cartao: dict) -> str | None:
     if prazo_termino not in DATAS_VAZIAS:
         return prazo_termino
     return None
+
+
             
