@@ -145,9 +145,9 @@ Crie cada arquivo só quando a etapa precisar dele.
 **Pronto quando:** o banco bate com o quadro e não contém nenhum campo proibido.
 
 ### 2. Página local
-- [ ] Gerar o código curto e o código do link de cada OS
+- [x] Gerar o código curto e o código do link de cada OS
 - [ ] Tela de consulta: número da OS + código, com bloqueio após 5 erros
-- [ ] Traduzir o status
+- [x] Traduzir o status
 - [ ] Página do cliente, pensada primeiro para celular
 - [ ] Tela interna com senha: liberar constatação e marcar "pronto para retirada"
 
@@ -175,15 +175,19 @@ QR Code e etiqueta impressa (opcional no futuro: é só transformar o link diret
 ## Progresso
 
 - Etapa atual: 2 (página local). Etapa 1 concluída em 23/12/2026: o banco bateu com o quadro (39 OS iguais, 1 sumida detectada de verdade) e não tem campo proibido.
-- Última tarefa concluída: `updater.py`, com `atualizar(conexao)` e o laço. Falha de rede não muda o banco. Em `ler_quadro`, um cartão quebrado faz a leitura inteira falhar (não pular só ele, senão a OS ganharia ausência).
+- Última tarefa concluída: `consultar_os(conexao, id_os: int, codigo: str) -> dict | None` em `acessos.py`, com `JOIN`. Devolve `id_os`, `status_desc` (já traduzido), `equipamento` e `prazo` (data ou `None`), nunca `obs`. Código errado, OS inexistente e código de outra OS devolvem `None`. O final foi resolvido com ele (degrau 5).
+- Antes disso: `traduzir_status(status_desc, ausencias) -> str` em `status.py`.
+- Antes disso: códigos de acesso. Tabela `acessos` (`id_os`, `codigo`, `token`) criada em `criar_tabela`; `gerar_codigo() -> str` e `criar_acessos(conexao)` em `acessos.py`; `atualizar` chama `criar_acessos` depois de `salvar_os`. Um código já criado nunca muda. Não imprimir códigos de OS reais. Feita com lacunas (degrau 4).
+- Antes disso: `updater.py`, com `atualizar(conexao)` e o laço. Falha de rede não muda o banco. Em `ler_quadro`, um cartão quebrado faz a leitura inteira falhar (não pular só ele, senão a OS ganharia ausência).
 - Antes disso: detectar OS que sumiu, com a coluna `ausencias` da tabela `os`. A cada leitura boa, `salvar_os` soma 1 em todas e zera quem está no quadro; lista vazia ou `None` não muda nada. **OS sumida = `ausencias >= 2`.** Testada com dados fictícios e com o quadro real (46 OS, 0 ausências).
 - Antes disso: `criar_tabela(conexao)` e `salvar_os(conexao, cartoes)` em `banco.py`. Tabela `os` com os 6 campos permitidos, `id_os` como chave primária. Testada: salvar 2 vezes atualiza sem duplicar; `dados.db` com as 46 OS reais. Manter `ON CONFLICT ... DO UPDATE`, nunca `INSERT OR REPLACE`: ele apaga a linha e levaria junto os códigos de acesso e a liberação da constatação.
 - Antes disso: `baixar_pagina(url: str) -> str | None` e `ler_quadro(url: str) -> list[dict] | None` em `leitor.py`. `None` significa leitura falhou (erro de rede ou nenhum cartão). Quadro real em 23/12/2026: 46 OS, `id_os` inteiro e sem repetição, só os 4 status conhecidos, 17 sem nenhuma data de prazo (a página precisa tratar isso).
 - Antes disso: `DATAS_VAZIAS` e `escolher_prazo(cartao: dict) -> str | None` em `leitor.py`, testada com as 3 OS fictícias e com `{}`.
 - Antes disso: `CAMPOS_PERMITIDOS` e `filtrar_campos(cartao: dict) -> dict` em `leitor.py`, já usada por `ler_cartoes`. Testada com o HTML fictício: 3 OS diferentes, só com os 6 campos permitidos. Feita com passo a passo em comentários (degrau 3).
 - Antes disso: `ler_cartoes(html: str) -> list[dict]` (degrau 4, com lacunas); ambiente virtual `.venv` + `requirements.txt` + repositório Git privado no GitHub (branch `main`, push feito). `tests/quadro_ficticio.html` criado (3 OS: 90001 normal, 90002 sem `data_prazo_entrega` e com "senha" na `obs`, 90003 status desconhecido; todas com `observacao_status` e `cliente` para testar vazamento).
-- Tarefa em andamento: códigos de acesso. Tabela `acessos` (`id_os`, `codigo`, `token`) criada em `criar_tabela`; `gerar_codigo() -> str` e `criar_acessos(conexao)` em `acessos.py`; `atualizar` chama `criar_acessos` depois de `salvar_os`. Um código já criado nunca muda. Não imprimir códigos de OS reais. Falta corrigir `codigo = id_os` para `codigo = gerar_codigo()`; o resto passou no teste. Só rodar o `updater.py` no banco real depois disso.
+- Tarefa em andamento: bloqueio após 5 erros. Tabela `tentativas` (`id_os`, `erros`, `ultimo_erro` em segundos) em `criar_tabela`; `registrar_erro`, `limpar_erros` e `esta_bloqueada` em `acessos.py`. Contar erros também de OS que não existe, senão o bloqueio revelaria quais existem. Depois vem a primeira página com FastAPI.
+- Pendente em `status.py`: tirar "para buscar seu equipamento" (sumir do quadro não é "pronto para retirada") e usar os textos da tabela Status.
+- Pendente: Arthur rodar o `updater.py` no banco real, que em 23/12/2026 ainda não tinha a tabela `acessos`.
 - **A partir dos códigos, nunca mais apagar o `dados.db`**: os clientes perderiam o acesso.
-- Tarefa seguinte, já passada: `traduzir_status(status_desc: str, ausencias: int) -> str` em `status.py`, com dicionário e `.get` com valor padrão.
 - Conceitos já vistos: ambiente virtual (`python -m venv`, `Activate.ps1`), `pip install` e `pip freeze > requirements.txt`, `.gitignore` antes do primeiro commit, `git init/status/add/commit`, `git remote add origin`, `git branch -M main`, `git push -u`, como ler os erros `src refspec ... does not match any` (branch local com outro nome ou sem commit) e `'origin' does not appear to be a git repository` (remoto não cadastrado). Praticados com lacunas: `select`, atributo como texto, `json.loads`, `append`, `return` de lista. Praticados com mais autonomia: montar um dicionário com `for` + `if ... in`, uma função chamar outra, `return` dentro ou fora do `for` (acertou que daria 1). Explicados após erro dele: variável global x local, `def` só define e não executa, `KeyError` (confundiu com `IndentationError`).
 - Lembrete: manter o repositório do GitHub **privado** até a etapa 4 (este arquivo cita o IP interno da loja).
