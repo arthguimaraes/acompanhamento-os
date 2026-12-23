@@ -9,5 +9,5 @@ def traduzir_status(status_desc: str, ausencias: int) -> str:
     if ausencias >= 2:
         return "Serviço finalizado, fale com a loja."
     else:
-        return STATUS_CLIENTE.get(status_desc, "Em andamento, fale com a loja")
+        return STATUS_CLIENTE.get(status_desc, "Em atendimento, fale com a loja")
     

@@ -2,8 +2,11 @@ import secrets
 import sqlite3
 from leitor import escolher_prazo
 from status import traduzir_status
+import time
 
 CARACTERES = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+MAX_ERROS = 5
+TEMPO_BLOQUEIO = 15 * 60
 
 def gerar_codigo() -> str:
     codigo = ""
@@ -43,4 +46,35 @@ def consultar_os(conexao: sqlite3.Connection, id_os: int, codigo: str) -> dict |
         "equipamento": equipamento,
         "prazo": prazo,
     }
+
+def registrar_erro(conexao: sqlite3.Connection, id_os: int) -> None:
+    with conexao:
+        conexao.execute("""
+            INSERT INTO tentativas (id_os, erros, ultimo_erro)
+            VALUES (?, 1, ?)
+            ON CONFLICT(id_os) DO UPDATE SET
+                erros = erros + 1,
+                ultimo_erro = excluded.ultimo_erro
+""", (id_os, time.time()))
+
+def limpar_erros(conexao: sqlite3.Connection, id_os: int) -> None:
+    with conexao:
+        conexao.execute("""
+            DELETE FROM tentativas
+            WHERE id_os = ?
+""", (id_os,))
+
+def esta_bloqueada(conexao: sqlite3.Connection, id_os: int) -> bool:
+    busca = conexao.execute("""
+        SELECT erros, ultimo_erro FROM tentativas
+        WHERE id_os = ?
+""", (id_os,)).fetchone()
+    if busca is None:
+        return False
+    erros, ultimo_erro = busca
+    if time.time() - ultimo_erro >= TEMPO_BLOQUEIO:
+        limpar_erros(conexao, id_os)
+        return False
+    return erros >= MAX_ERROS
+    
     
