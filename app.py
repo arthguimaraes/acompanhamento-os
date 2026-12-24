@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request, Form
 from fastapi.templating import Jinja2Templates
 import sqlite3
-from acessos import consultar_os
+from acessos import consultar_os, esta_bloqueada, registrar_erro, limpar_erros
 
 BANCO = "teste.db"
 
@@ -15,8 +15,15 @@ def pagina_consulta(request: Request):
 @app.post("/consulta")
 def consulta(request: Request, id_os: int = Form(), codigo: str = Form()):
     conexao = sqlite3.connect(BANCO)
+    if esta_bloqueada(conexao, id_os):
+        conexao.close()
+        return templates.TemplateResponse(request, "consulta.html", {"erro": "Muitas tentativas. Tente de novo em 15 minutos."})
     ordem = consultar_os(conexao, id_os, codigo)
-    conexao.close()
     if ordem is None:
+        registrar_erro(conexao, id_os)
+        conexao.close()
         return templates.TemplateResponse(request, "consulta.html", {"erro": "Número da OS ou código incorreto."})
+    else:
+        limpar_erros(conexao, id_os)
+        conexao.close()
     return templates.TemplateResponse(request, "ordem.html", {"ordem": ordem})
