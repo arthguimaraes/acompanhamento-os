@@ -4,18 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OS {{ ordem.id_os }} | TecnocheckWATCH</title>
+    <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    <h1>{{ ordem.status_desc }}</h1>
-    <p>Ordem de serviço: {{ ordem.id_os }}</p>
-    <p>Equipamento: {{ ordem.equipamento }}</p>
+    <main class="cartao">
+        <h1>{{ ordem.status_desc }}</h1>
+        <p>Ordem de serviço: {{ ordem.id_os }}</p>
+        <p>Equipamento: {{ ordem.equipamento }}</p>
 
-    {% if ordem.prazo %}
-    <p>Prazo previsto: {{ ordem.prazo }}</p>
-    {% else %}
-    <p>Prazo ainda não definido, fale com a loja.</p>
-    {% endif %}
+        {% if ordem.prazo %}
+        <p>Prazo previsto: {{ ordem.prazo }}</p>
+        {% else %}
+        <p>Prazo ainda não definido, fale com a loja.</p>
+        {% endif %}
 
-    <a href="/">Consultar outra OS</a>
+        <a href="/">Consultar outra OS</a>
+    </main>
 </body>
 </html>

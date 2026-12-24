@@ -1,0 +1,73 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background-color: #f0e9f5;
+    color: #2b2033;
+    line-height: 1.5;
+    font-family: system-ui, sans-serif;
+    padding: 24px 16px;
+}
+
+.cartao {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 24px;
+    background: white;
+    border-radius: 12px;
+}
+
+.cartao input {
+    width: 100%;
+    margin: 4px 0 20px;
+    padding: 12px;
+    border: 2px solid #8d7a9c;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 18px;
+}
+
+h1 {
+    margin: 0 0 12px;
+    font-size: 26px;
+    line-height: 1.2;
+}
+
+label {
+    font-weight: 600;
+}
+
+#codigo {
+    letter-spacing: 4px;
+    text-transform: uppercase;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    background: #5b2a86;
+    color: white;
+    font: inherit;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #45206a;
+}
+
+a {
+    color: #5b2a86;
+}
+
+.erro {
+    padding: 12px;
+    border-radius: 8px;
+    background: #fdeaea;
+    color: #a11212;
+}
