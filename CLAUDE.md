@@ -29,7 +29,7 @@ Se ele disser "me mostra", pode ir direto ao degrau 4 ou 5.
 
 ### Regras
 
-- Não crie nem edite arquivos `.py` sem ele pedir. Pode criar sozinho: `requirements.txt`, `.gitignore`, HTML/CSS e dados fictícios de teste.
+- Não crie nem edite arquivos `.py` sem ele pedir. Pode criar sozinho: `requirements.txt`, `.gitignore` e dados fictícios de teste. **O HTML e o CSS também são do Arthur** (pedido dele em 24/12/2026).
 - Um conceito novo por vez.
 - Quando der erro, ensine a ler a mensagem antes de corrigir.
 - Não faça perguntas de revisão ou de teoria (pedido do Arthur em 23/12/2026: ele quer mais código). Revise os conceitos dentro das próprias tarefas.
@@ -175,7 +175,8 @@ QR Code e etiqueta impressa (opcional no futuro: é só transformar o link diret
 ## Progresso
 
 - Etapa atual: 2 (página local). Etapa 1 concluída em 23/12/2026: o banco bateu com o quadro (39 OS iguais, 1 sumida detectada de verdade) e não tem campo proibido.
-- Última tarefa concluída: `consultar_os(conexao, id_os: int, codigo: str) -> dict | None` em `acessos.py`, com `JOIN`. Devolve `id_os`, `status_desc` (já traduzido), `equipamento` e `prazo` (data ou `None`), nunca `obs`. Código errado, OS inexistente e código de outra OS devolvem `None`. O final foi resolvido com ele (degrau 5).
+- Última tarefa concluída (24/12/2026): bloqueio após 5 erros. Tabela `tentativas` (`id_os`, `erros`, `ultimo_erro` em segundos); `registrar_erro`, `limpar_erros` e `esta_bloqueada` em `acessos.py`. Testadas; ainda não usadas por nenhuma página.
+- Antes disso: `consultar_os(conexao, id_os: int, codigo: str) -> dict | None` em `acessos.py`, com `JOIN`. Devolve `id_os`, `status_desc` (já traduzido), `equipamento` e `prazo` (data ou `None`), nunca `obs`. Código errado, OS inexistente e código de outra OS devolvem `None`. O final foi resolvido com ele (degrau 5).
 - Antes disso: `traduzir_status(status_desc, ausencias) -> str` em `status.py`.
 - Antes disso: códigos de acesso. Tabela `acessos` (`id_os`, `codigo`, `token`) criada em `criar_tabela`; `gerar_codigo() -> str` e `criar_acessos(conexao)` em `acessos.py`; `atualizar` chama `criar_acessos` depois de `salvar_os`. Um código já criado nunca muda. Não imprimir códigos de OS reais. Feita com lacunas (degrau 4).
 - Antes disso: `updater.py`, com `atualizar(conexao)` e o laço. Falha de rede não muda o banco. Em `ler_quadro`, um cartão quebrado faz a leitura inteira falhar (não pular só ele, senão a OS ganharia ausência).
@@ -185,9 +186,8 @@ QR Code e etiqueta impressa (opcional no futuro: é só transformar o link diret
 - Antes disso: `DATAS_VAZIAS` e `escolher_prazo(cartao: dict) -> str | None` em `leitor.py`, testada com as 3 OS fictícias e com `{}`.
 - Antes disso: `CAMPOS_PERMITIDOS` e `filtrar_campos(cartao: dict) -> dict` em `leitor.py`, já usada por `ler_cartoes`. Testada com o HTML fictício: 3 OS diferentes, só com os 6 campos permitidos. Feita com passo a passo em comentários (degrau 3).
 - Antes disso: `ler_cartoes(html: str) -> list[dict]` (degrau 4, com lacunas); ambiente virtual `.venv` + `requirements.txt` + repositório Git privado no GitHub (branch `main`, push feito). `tests/quadro_ficticio.html` criado (3 OS: 90001 normal, 90002 sem `data_prazo_entrega` e com "senha" na `obs`, 90003 status desconhecido; todas com `observacao_status` e `cliente` para testar vazamento).
-- Tarefa em andamento: bloqueio após 5 erros. Tabela `tentativas` (`id_os`, `erros`, `ultimo_erro` em segundos) em `criar_tabela`; `registrar_erro`, `limpar_erros` e `esta_bloqueada` em `acessos.py`. Contar erros também de OS que não existe, senão o bloqueio revelaria quais existem. Depois vem a primeira página com FastAPI.
-- Pendente em `status.py`: tirar "para buscar seu equipamento" (sumir do quadro não é "pronto para retirada") e usar os textos da tabela Status.
-- Pendente: Arthur rodar o `updater.py` no banco real, que em 23/12/2026 ainda não tinha a tabela `acessos`.
+- Tarefa em andamento: `app.py` com FastAPI: `GET /` mostra `consulta.html`; `POST /consulta` chama `consultar_os` e mostra `ordem.html` (variável `ordem`) ou `consulta.html` com `erro`. Usa `BANCO = "teste.db"`, banco fictício fora do Git: 90001/`K7M4`, 90002/`W8P3`, 90003/`T5R9`. `consulta.html` sem CSS + `GET /`: feito (24/12/2026). Agora: `POST /consulta` + `ordem.html`. Depois: o CSS. O Arthur escreve tudo.
+- Próxima tarefa: usar o bloqueio na `/consulta`, contando erros também de OS que não existe, senão o bloqueio revelaria quais existem. Só depois disso trocar `BANCO` para `dados.db`. Tratar também número de OS inválido ou grande demais.
 - **A partir dos códigos, nunca mais apagar o `dados.db`**: os clientes perderiam o acesso.
 - Conceitos já vistos: ambiente virtual (`python -m venv`, `Activate.ps1`), `pip install` e `pip freeze > requirements.txt`, `.gitignore` antes do primeiro commit, `git init/status/add/commit`, `git remote add origin`, `git branch -M main`, `git push -u`, como ler os erros `src refspec ... does not match any` (branch local com outro nome ou sem commit) e `'origin' does not appear to be a git repository` (remoto não cadastrado). Praticados com lacunas: `select`, atributo como texto, `json.loads`, `append`, `return` de lista. Praticados com mais autonomia: montar um dicionário com `for` + `if ... in`, uma função chamar outra, `return` dentro ou fora do `for` (acertou que daria 1). Explicados após erro dele: variável global x local, `def` só define e não executa, `KeyError` (confundiu com `IndentationError`).
 - Lembrete: manter o repositório do GitHub **privado** até a etapa 4 (este arquivo cita o IP interno da loja).

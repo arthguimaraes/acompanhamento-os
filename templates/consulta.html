@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TecnocheckWATCH</title>
+</head>
+<body>
+    <h1>Acompanhar manutenção</h1>
+    <p>Digite o número da OS e o código de consulta:</p>
+
+    <form method="post" action="/consulta">
+        <label for="numero_os">Número da ordem de serviço</label>
+        <input id="numero_os" name="id_os" inputmode="numeric" required>
+        <label for="codigo">Código da ordem de serviço</label>
+        <input name="codigo" required>
+
+        <button type="submit">Enviar</button>
+    </form>
+</body>
+</html>
